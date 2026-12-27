@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'source-archive.part5.b64'
       - 'package.json'
       - 'src/**'
       - 'capacitor.config.ts'
@@ -14,9 +15,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Restore application source
+        run: |
+          cat source-archive.part*.b64 > /tmp/nabd-agent.tar.gz.b64
+          base64 --decode /tmp/nabd-agent.tar.gz.b64 > /tmp/nabd-agent.tar.gz
+          tar -xzf /tmp/nabd-agent.tar.gz --strip-components=1 --exclude='nabd-agent/.github/**' -C .
+          test -f package.json
+          test -f src/app/page.tsx
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
       - run: npm install --no-audit --no-fund
       - run: npm run lint
       - run: npm run typecheck
@@ -34,6 +43,13 @@ jobs:
       NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Restore application source
+        run: |
+          cat source-archive.part*.b64 > /tmp/nabd-agent.tar.gz.b64
+          base64 --decode /tmp/nabd-agent.tar.gz.b64 > /tmp/nabd-agent.tar.gz
+          tar -xzf /tmp/nabd-agent.tar.gz --strip-components=1 --exclude='nabd-agent/.github/**' -C .
+          test -f package.json
+          test -f capacitor.config.ts
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -43,11 +59,24 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v3
       - run: npm install --no-audit --no-fund
-      - name: Prepare Capacitor web shell
+      - name: Prepare hosted app wrapper
         run: |
           mkdir -p out
-          printf '<!doctype html><html><head><meta charset="utf-8"></head><body>Nabd Agent</body></html>' > out/index.html
-      - run: npx cap add android
+          printf '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><script>location.replace("${NABD_SERVER_URL}")</script><a href="${NABD_SERVER_URL}">Open Nabd Agent</a></body></html>' > out/index.html
+          npx cap add android
+      - name: Configure Capacitor hosted URL
+        run: |
+          cat > capacitor.config.ts <<CONFIG
+          import type { CapacitorConfig } from '@capacitor/cli';
+          const config: CapacitorConfig = {
+            appId: 'com.nabd.agent',
+            appName: 'Nabd Agent',
+            webDir: 'out',
+            server: { url: '${NABD_SERVER_URL}', cleartext: false },
+            android: { allowMixedContent: false }
+          };
+          export default config;
+          CONFIG
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
