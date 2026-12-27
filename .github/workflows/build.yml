@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'source-archive.part5.b64'
+      - 'source-archive.part6.b64'
       - 'package.json'
       - 'src/**'
       - 'capacitor.config.ts'
