@@ -52,7 +52,13 @@ function parseModelJson(raw: string): ModelJson {
 }
 
 export async function generateAgentResult(prompt: string): Promise<AgentResult> {
-  const provider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
+  const configured = (process.env.AI_PROVIDER || "auto").toLowerCase();
+  const provider = configured === "auto"
+    ? (process.env.GEMINI_API_KEY ? "gemini" : process.env.GROQ_API_KEY ? "groq" : process.env.OPENROUTER_API_KEY ? "openrouter" : "")
+    : configured;
+  if (!["gemini", "groq", "openrouter"].includes(provider)) {
+    throw new Error("No AI provider is configured. Add GEMINI_API_KEY, GROQ_API_KEY, or OPENROUTER_API_KEY in Vercel Environment Variables.");
+  }
   const raw = provider === "groq" ? await callOpenAICompatible("groq", prompt) :
     provider === "openrouter" ? await callOpenAICompatible("openrouter", prompt) :
     await callGemini(prompt);
