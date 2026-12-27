@@ -3,11 +3,14 @@ on:
   push:
     branches: [main]
     paths:
-      - 'source-archive.part5.b64'
-      - 'source-archive.part6.b64'
-      - 'package.json'
+      - '.github/workflows/build.yml'
       - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'next.config.ts'
+      - 'tsconfig.json'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,37 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Restore application source
-        run: |
-          cat source-archive.part*.b64 > /tmp/nabd-agent.tar.gz.b64
-          base64 --decode /tmp/nabd-agent.tar.gz.b64 > /tmp/nabd-agent.tar.gz
-          tar -xzf /tmp/nabd-agent.tar.gz --strip-components=1 --exclude='nabd-agent/.github/**' -C .
-          test -f package.json
-          test -f src/app/page.tsx
-          python -c "from pathlib import Path; p=Path('src/app/page.tsx'); p.write_text(p.read_text().replace(\"Google's consent screen\", 'Google&apos;s consent screen'))"
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm install --no-audit --no-fund
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint -- --ignore-pattern next-env.d.ts
       - run: npm run typecheck
       - run: npm run build
         env:
-          AI_PROVIDER: gemini
-          GEMINI_API_KEY: ci-placeholder-not-used-during-build
+          AI_PROVIDER: auto
           APP_PASSWORD: ci-only-password
           AUTH_SECRET: ci-only-auth-secret-with-at-least-32-characters
           DATABASE_URL: file:./data/ci.db
-      - name: Publish verified application source for Vercel
-        if: success()
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: publish verified Nabd Agent application source"
-            git push origin HEAD:main
-          fi
   android-apk:
     needs: verify
     runs-on: ubuntu-latest
@@ -54,16 +39,10 @@ jobs:
       NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent-five.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Restore application source
-        run: |
-          cat source-archive.part*.b64 > /tmp/nabd-agent.tar.gz.b64
-          base64 --decode /tmp/nabd-agent.tar.gz.b64 > /tmp/nabd-agent.tar.gz
-          tar -xzf /tmp/nabd-agent.tar.gz --strip-components=1 --exclude='nabd-agent/.github/**' -C .
-          test -f package.json
-          test -f capacitor.config.ts
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -71,8 +50,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: npm install --no-audit --no-fund
-      - name: Prepare hosted app wrapper with offline fallback
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare offline startup shell
         run: |
           mkdir -p out
           cat > out/index.html <<HTML
@@ -87,7 +66,6 @@ jobs:
               *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d16;color:#e8f0ff;font:16px system-ui,sans-serif;padding:24px}
               main{max-width:440px;text-align:center;border:1px solid #25344a;border-radius:24px;padding:32px;background:#101a29}
               h1{margin:0 0 12px;font-size:28px}p{line-height:1.6;color:#b6c4d8}button{border:0;border-radius:12px;padding:12px 20px;background:#54d6e8;color:#06111c;font-weight:700;font-size:16px}
-              #status{margin-top:16px;font-size:13px;color:#9aacc2}
             </style>
           </head>
           <body>
@@ -95,7 +73,6 @@ jobs:
               <h1>Nabd Agent</h1>
               <p id="message">Connecting to Nabd Agent…</p>
               <button id="retry" type="button" hidden>Try again</button>
-              <div id="status">Your private AI workspace.</div>
             </main>
             <script>
               const appUrl = "${NABD_SERVER_URL}";
@@ -144,9 +121,10 @@ jobs:
           if "android.permission.RECORD_AUDIO" not in xml:
               xml = xml.replace(marker, "\n".join(permission_lines) + "\n    " + marker, 1)
               p.write_text(xml)
-          PY      - name: Configure Capacitor hosted URL
+          PY
+      - name: Configure Capacitor
         run: |
-          cat > capacitor.config.ts <<CONFIG
+          cat > capacitor.config.ts <<'CONFIG'
           import type { CapacitorConfig } from '@capacitor/cli';
           const config: CapacitorConfig = {
             appId: 'com.nabd.agent',
