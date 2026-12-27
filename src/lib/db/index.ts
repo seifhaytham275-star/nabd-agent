@@ -73,6 +73,10 @@ const schema = [
     account_email TEXT NOT NULL,
     refresh_token TEXT NOT NULL,
     updated_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS oauth_states (
+    state TEXT PRIMARY KEY,
+    expires_at TEXT NOT NULL
   )`
 ];
 
