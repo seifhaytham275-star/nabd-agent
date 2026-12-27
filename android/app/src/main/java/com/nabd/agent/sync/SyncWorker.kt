@@ -23,6 +23,18 @@ class SyncWorker(ctx:Context,params:WorkerParameters):CoroutineWorker(ctx,params
                 }
                 dao.removeOutbox(item.id)
             }
+            val chat=org.json.JSONObject(api.get("/api/chat")).optJSONArray("messages")
+            if(chat!=null) dao.putMessages((0 until chat.length()).map { i ->
+                val row=chat.getJSONObject(i); MessageEntity(row.optString("id"),row.optString("role"),row.optString("content"),System.currentTimeMillis(),true)
+            })
+            val memory=org.json.JSONObject(api.get("/api/memory")).optJSONArray("memories")
+            if(memory!=null) dao.putMemories((0 until memory.length()).map { i ->
+                val row=memory.getJSONObject(i); MemoryEntity(row.optString("id"),row.optString("content"),System.currentTimeMillis(),true)
+            })
+            val tasks=org.json.JSONObject(api.get("/api/tasks")).optJSONArray("tasks")
+            if(tasks!=null) dao.putTasks((0 until tasks.length()).map { i ->
+                val row=tasks.getJSONObject(i); TaskEntity(row.optString("id"),row.optString("title"),row.optInt("done")!=0,System.currentTimeMillis(),true)
+            })
             Result.success()
         }catch(_:Exception){Result.retry()}
     }
