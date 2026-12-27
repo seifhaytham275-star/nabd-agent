@@ -95,7 +95,7 @@ jobs:
               <h1>Nabd Agent</h1>
               <p id="message">Connecting to Nabd Agent…</p>
               <button id="retry" type="button" hidden>Try again</button>
-              <div id="status">Your messages are stored in your connected account database.</div>
+              <div id="status">Your private AI workspace.</div>
             </main>
             <script>
               const appUrl = "${NABD_SERVER_URL}";
@@ -137,12 +137,14 @@ jobs:
           p = Path("android/app/src/main/AndroidManifest.xml")
           xml = p.read_text()
           marker = "<application"
-          permissions = '    <uses-permission android:name="android.permission.INTERNET" />\\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\\n    '
+          permission_lines = [
+              '    <uses-permission android:name="android.permission.INTERNET" />',
+              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+          ]
           if "android.permission.RECORD_AUDIO" not in xml:
-              xml = xml.replace(marker, permissions + marker, 1)
+              xml = xml.replace(marker, "\n".join(permission_lines) + "\n    " + marker, 1)
               p.write_text(xml)
-          PY
-      - name: Configure Capacitor hosted URL
+          PY      - name: Configure Capacitor hosted URL
         run: |
           cat > capacitor.config.ts <<CONFIG
           import type { CapacitorConfig } from '@capacitor/cli';
