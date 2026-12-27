@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: 20
       - run: npm install --no-audit --no-fund
-      - run: npm run lint
+      - run: npm run lint -- --ignore-pattern next-env.d.ts
       - run: npm run typecheck
       - run: npm run build
         env:
