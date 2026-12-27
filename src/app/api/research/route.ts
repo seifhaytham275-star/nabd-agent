@@ -5,7 +5,7 @@ import { webSearch } from "@/lib/agent/tools";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-export async function POST(request: Request) {
+type CseItem = { title?: string; link?: string; image?: { thumbnailLink?: string; contextLink?: string; width?: number; height?: number } };\n\nexport async function POST(request: Request) {
   try {
     await requireSession();
     const body = await request.json();
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (!response.ok) return NextResponse.json({ error: "Image provider request failed." }, { status: 502 });
       const data = await response.json();
-      const images = (data.items || []).map((item: any) => ({
+      const items = Array.isArray(data.items) ? data.items as CseItem[] : [];\n      const images = items.map((item) => ({
         title: String(item.title || "Image").slice(0, 180),
         imageUrl: item.link,
         thumbnailUrl: item.image?.thumbnailLink || item.link,
