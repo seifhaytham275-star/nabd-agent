@@ -17,10 +17,13 @@ data class OutboxEntity(@PrimaryKey(autoGenerate=true) val id:Long=0, val kind:S
 interface NabdDao {
     @Query("SELECT * FROM messages ORDER BY createdAt") fun messages(): Flow<List<MessageEntity>>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMessage(item:MessageEntity)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMessages(items:List<MessageEntity>)
     @Query("SELECT * FROM memories ORDER BY createdAt DESC") fun memories(): Flow<List<MemoryEntity>>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMemory(item:MemoryEntity)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMemories(items:List<MemoryEntity>)
     @Query("SELECT * FROM tasks ORDER BY createdAt DESC") fun tasks(): Flow<List<TaskEntity>>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putTask(item:TaskEntity)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putTasks(items:List<TaskEntity>)
     @Query("SELECT * FROM outbox ORDER BY id") suspend fun outbox():List<OutboxEntity>
     @Insert suspend fun enqueue(item:OutboxEntity)
     @Query("DELETE FROM outbox WHERE id=:id") suspend fun removeOutbox(id:Long)
