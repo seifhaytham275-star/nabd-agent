@@ -23,7 +23,7 @@ jobs:
           tar -xzf /tmp/nabd-agent.tar.gz --strip-components=1 --exclude='nabd-agent/.github/**' -C .
           test -f package.json
           test -f src/app/page.tsx
-          python -c "from pathlib import Path; p=Path('src/app/page.tsx'); p.write_text(p.read_text().replace(\"Google's consent screen\", 'Google&amp;apos;s consent screen'))"
+          python -c "from pathlib import Path; p=Path('src/app/page.tsx'); p.write_text(p.read_text().replace(\"Google's consent screen\", 'Google&apos;s consent screen'))"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
