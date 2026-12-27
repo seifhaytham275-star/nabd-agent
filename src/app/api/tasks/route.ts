@@ -5,7 +5,10 @@ import { taskSchema } from "@/lib/validation";
 export const runtime = "nodejs";
 export async function GET() {
   try { await requireSession(); const client = await db(); const result = await client.execute("SELECT * FROM tasks ORDER BY created_at DESC"); return NextResponse.json({ tasks: result.rows }); }
-  catch { return NextResponse.json({ error: "Unauthorized." }, { status: 401 }); }
+  catch (error) {
+    const message = error instanceof Error ? error.message : "Could not load tasks.";
+    return NextResponse.json({ error: message }, { status: message === "UNAUTHORIZED" ? 401 : 503 });
+  }
 }
 export async function POST(request: Request) {
   try {
