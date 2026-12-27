@@ -1,6 +1,6 @@
 # Nabd Agent
 
-A tablet-first, local-first personal AI assistant PWA with persistent memory, tasks, voice input, provider switching, and an approval gate for external actions.
+Nabd Agent contains a native Kotlin + Jetpack Compose Android client and a private Next.js API backend. The Android APK is the user-facing product; the backend provides AI, persistent data, and authorized integrations. The legacy PWA is not required by the native Android client.
 
 ## Features
 
@@ -148,3 +148,17 @@ The microphone button adds a voice note by dictating into the composer. The phon
 ## Android APK through GitHub Actions
 
 The `android-apk` job creates a Capacitor Android wrapper and uploads `app-debug.apk` as a workflow artifact. First deploy Nabd to an HTTPS host (for example Vercel), then add a GitHub Actions repository secret named `NABD_SERVER_URL` containing that deployment URL. Push to `main` or manually run **Build Nabd Agent** under Actions. Download `nabd-agent-android-apk` from the completed run. The APK wraps the hosted app; it is not an offline copy of the server APIs. Keep the app password and OAuth/API secrets on the server, never in the APK.
+
+
+## Native Android research
+
+The Android app includes an in-app Research screen for web and image search. Web search uses the existing authenticated research API and the configured Tavily provider (or DuckDuckGo fallback). Image search uses Google Programmable Search Engine's JSON API and returns image thumbnails and source links directly to the native Compose gallery.
+
+Configure these server-side Vercel variables to enable image search:
+
+- `GOOGLE_CSE_API_KEY`: API key for Google Custom Search JSON API.
+- `GOOGLE_CSE_ID`: Programmable Search Engine ID with image search enabled.
+
+Create the search engine at https://programmablesearchengine.google.com/ and enable the Custom Search API in https://console.cloud.google.com/apis/library/customsearch.googleapis.com. Image search returns source URLs and previews; image rights and original source terms remain with the publisher.
+
+The native Research screen is separate from the legacy PWA. No browser window is opened to display the returned search cards.
