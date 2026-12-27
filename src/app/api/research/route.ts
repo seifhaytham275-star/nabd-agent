@@ -5,7 +5,9 @@ import { webSearch } from "@/lib/agent/tools";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-type CseItem = { title?: string; link?: string; image?: { thumbnailLink?: string; contextLink?: string; width?: number; height?: number } };\n\nexport async function POST(request: Request) {
+type CseItem = { title?: string; link?: string; image?: { thumbnailLink?: string; contextLink?: string; width?: number; height?: number } };
+
+export async function POST(request: Request) {
   try {
     await requireSession();
     const body = await request.json();
@@ -27,14 +29,15 @@ type CseItem = { title?: string; link?: string; image?: { thumbnailLink?: string
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(15000) });
       if (!response.ok) return NextResponse.json({ error: "Image provider request failed." }, { status: 502 });
       const data = await response.json();
-      const items = Array.isArray(data.items) ? data.items as CseItem[] : [];\n      const images = items.map((item) => ({
+      const items = Array.isArray(data.items) ? data.items as CseItem[] : [];
+      const images = items.map((item) => ({
         title: String(item.title || "Image").slice(0, 180),
         imageUrl: item.link,
         thumbnailUrl: item.image?.thumbnailLink || item.link,
         sourceUrl: item.image?.contextLink || item.link,
         width: item.image?.width || null,
         height: item.image?.height || null
-      })).filter((item: any) => /^https:\/\//.test(item.imageUrl));
+      })).filter((item) => typeof item.imageUrl === "string" && /^https:\/\//.test(item.imageUrl));
       return NextResponse.json({ mode, query, images });
     }
 
