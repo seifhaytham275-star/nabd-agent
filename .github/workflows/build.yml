@@ -10,7 +10,7 @@ on:
       - 'package-lock.json'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   backend-checks:
     runs-on: ubuntu-latest
@@ -48,12 +48,6 @@ jobs:
           gradle-version: '8.9'
       - name: Build installable debug APK
         run: gradle -p android assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nabd-agent-native-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
       - name: Configure optional release signing
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         env:
@@ -67,11 +61,12 @@ jobs:
       - name: Build signed release APK
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: gradle -p android assembleRelease --no-daemon
-      - name: Upload signed release APK
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: nabd-agent-native-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: error
-          retention-days: 90
+      - name: Publish installable APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/debug/app-debug.apk --title "Nabd Agent Native APK ${GITHUB_RUN_NUMBER}" --notes "Standalone Kotlin + Jetpack Compose Android application."
+          else
+            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/debug/app-debug.apk --title "Nabd Agent Native APK ${GITHUB_RUN_NUMBER}" --notes "Standalone Kotlin + Jetpack Compose Android application. Debug-signed installable build."
+          fi
