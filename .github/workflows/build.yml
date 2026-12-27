@@ -2,6 +2,10 @@ name: Nabd Agent CI and Android APK
 on:
   push:
     branches: [main]
+    paths:
+      - 'package.json'
+      - 'src/**'
+      - 'capacitor.config.ts'
   workflow_dispatch:
 permissions:
   contents: read
