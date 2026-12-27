@@ -1,0 +1,3 @@
+-keep class androidx.room.** { *; }
+-keep class com.nabd.agent.data.** { *; }
+-dontwarn org.conscrypt.**
