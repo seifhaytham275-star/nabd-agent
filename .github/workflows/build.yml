@@ -5,6 +5,8 @@ on:
     paths:
       - 'android/**'
       - 'src/**'
+      - 'android/app/src/main/java/com/nabd/agent/ResearchScreen.kt'
+      - 'src/app/api/research/**'
       - '.github/workflows/build.yml'
       - 'package.json'
       - 'package-lock.json'
