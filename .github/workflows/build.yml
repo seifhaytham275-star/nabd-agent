@@ -11,7 +11,6 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: hashFiles('package.json') != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +28,6 @@ jobs:
           AUTH_SECRET: ci-only-auth-secret-with-at-least-32-characters
           DATABASE_URL: file:./data/ci.db
   android-apk:
-    if: hashFiles('package.json') != ''
     needs: verify
     runs-on: ubuntu-latest
     env:
