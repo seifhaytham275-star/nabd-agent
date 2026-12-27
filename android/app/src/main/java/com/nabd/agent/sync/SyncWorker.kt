@@ -3,6 +3,9 @@ package com.nabd.agent.sync
 import android.content.Context
 import androidx.work.*
 import com.nabd.agent.data.LocalDatabase
+import com.nabd.agent.data.MessageEntity
+import com.nabd.agent.data.MemoryEntity
+import com.nabd.agent.data.TaskEntity
 import com.nabd.agent.network.NabdApi
 import com.nabd.agent.security.SecureSession
 import org.json.JSONObject
