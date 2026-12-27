@@ -22,7 +22,7 @@ Set one provider key in Vercel. With `AI_PROVIDER=auto`, Nabd selects Gemini fir
 Create a Google Cloud OAuth client with application type **Web application**.
 
 - Authorized JavaScript origin: `https://nabd-agent-five.vercel.app`
-- Authorized redirect URI: `https://nabd-agent-five.vercel.app/api/integrations/google/callback`
+- Authorized redirect URI: `https://nabd-agent-five.vercel.app/api/integrations/google/native-callback`
 
 Enable Gmail API, Google Calendar API, and Google Drive API. Configure the Google Auth Platform consent screen and add your Google account as a test user while the app is in Testing. Add the OAuth client values to Vercel:
 
@@ -40,3 +40,8 @@ Set `APP_PASSWORD` to a long unique password and `AUTH_SECRET` to at least 32 ra
 ## Android
 
 GitHub Actions builds a Capacitor APK with an offline startup screen and microphone permission declared in the Android manifest. The assistant itself is hosted, so actual chat, AI, and Google features require an internet connection. The offline screen is only a launch fallback, not an offline copy of the assistant.
+
+## Native Android client
+The installable app is a Kotlin + Jetpack Compose application in `android/` (no WebView). It uses Room for offline caches, an encrypted session token, WorkManager for reconnect retries, and Chrome Custom Tabs for Google OAuth. The Google OAuth web redirect URI must be `https://nabd-agent-five.vercel.app/api/integrations/google/native-callback`; after consent, the backend redirects to the app link `nabd://oauth/google`. The Android app has no provider API keys embedded in it. It authenticates to the backend using the short-lived signed session token returned by `/api/auth/login`.
+
+GitHub Actions builds `nabd-agent-native-debug-apk`. Optional signed release artifacts require repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`.
