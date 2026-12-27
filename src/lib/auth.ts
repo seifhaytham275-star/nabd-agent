@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const COOKIE = "nabd_session";
 function sign(value: string) {
@@ -19,10 +19,11 @@ export function validSession(token?: string) {
   const expected = sign(value);
   const actual = parts[2];
   return actual.length === expected.length && timingSafeEqual(Buffer.from(actual), Buffer.from(expected))
-    && Date.now() - Number(parts[0]) < 1000 *  60 * 60 * 24 * 14;
+    && Number.isFinite(Number(parts[0])) && Date.now() - Number(parts[0]) < 1000 * 60 * 60 * 24 * 14;
 }
 export async function requireSession() {
-  const store = await cookies();
-  if (!validSession(store.get(COOKIE)?.value)) throw new Error("UNAUTHORIZED");
+  const [store, requestHeaders] = await Promise.all([cookies(), headers()]);
+  const bearer = requestHeaders.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  if (!validSession(bearer || store.get(COOKIE)?.value)) throw new Error("UNAUTHORIZED");
 }
 export const sessionCookieName = COOKIE;
