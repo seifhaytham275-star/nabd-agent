@@ -10,7 +10,7 @@ on:
       - 'capacitor.config.ts'
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -41,7 +41,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     env:
-      NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent.vercel.app' }}
+      NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent-seifhaytham275-star.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
       - name: Restore application source
@@ -84,9 +84,10 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nabd-agent-android-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
+      - name: Publish APK as a GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "nabd-agent-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/debug/app-debug.apk \
+            --title "Nabd Agent Android APK build ${GITHUB_RUN_NUMBER}" \
+            --notes "Automatically built Android APK. App server: ${NABD_SERVER_URL}"
