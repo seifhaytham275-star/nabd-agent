@@ -37,6 +37,16 @@ jobs:
           APP_PASSWORD: ci-only-password
           AUTH_SECRET: ci-only-auth-secret-with-at-least-32-characters
           DATABASE_URL: file:./data/ci.db
+      - name: Publish verified application source for Vercel
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: publish verified Nabd Agent application source"
+            git push origin HEAD:main
+          fi
   android-apk:
     needs: verify
     runs-on: ubuntu-latest
