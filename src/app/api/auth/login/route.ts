@@ -8,7 +8,8 @@ export async function POST(request: Request) {
   if (!parsed.success || !process.env.APP_PASSWORD || parsed.data.password !== process.env.APP_PASSWORD) {
     return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
   }
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(sessionCookieName, createSession(), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 14 });
+  const token = createSession();
+  const response = NextResponse.json({ ok: true, token, expiresIn: 60 * 60 * 24 * 14 });
+  response.cookies.set(sessionCookieName, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 14 });
   return response;
 }
