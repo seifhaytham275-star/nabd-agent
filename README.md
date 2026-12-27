@@ -1,7 +1,23 @@
 # Nabd Agent
 
-Private personal AI assistant. The complete application source is stored in the numbered base64 archive parts in this repository. GitHub Actions assembles the archive, verifies the Next.js app, builds an Android APK, and uploads it as the `nabd-agent-android-apk` artifact.
+A tablet-first personal AI assistant with Arabic/English chat, saved memory, tasks, Google Workspace integration, speech dictation, hands-free voice conversation, and Android APK CI.
 
-Before real use, configure the server environment from `.env.example` in the extracted source. Configure an AI provider, APP_PASSWORD, AUTH_SECRET, persistent database, and Google OAuth credentials. Enable Gmail, Calendar and Drive APIs in Google Cloud and set the callback URL to `https://YOUR_HOST/api/integrations/google/callback`.
+## Put the application source in this repository
 
-Set GitHub Actions repository secret `NABD_SERVER_URL` to the deployed HTTPS URL. If unset, the APK points to the placeholder `https://nabd-agent.vercel.app`, which must be replaced before installation. The APK is a WebView wrapper; server secrets are not embedded in it.
+Download the source bundle from the ChatGPT conversation, extract it, open the inner `nabd-agent` folder, and copy its contents into the root of this repository. Then commit and push:
+
+```bash
+git add .
+git commit -m "feat: add Nabd Agent application"
+git push origin main
+```
+
+The GitHub Actions workflow is already configured at `.github/workflows/build.yml`. When the application source (including `package.json`) is pushed, it runs lint, TypeScript checks, a production build, and a Capacitor Android debug APK build. Download the `nabd-agent-android-apk` artifact from the completed workflow run under the Actions tab.
+
+## Required setup before real use
+
+- Deploy the Next.js server to an HTTPS host and add repository secret `NABD_SERVER_URL` with its exact URL. If omitted, the APK points to the placeholder `https://nabd-agent.vercel.app` and will not work unless that host is deployed.
+- Configure the server environment from `.env.example`: an AI provider key, `APP_PASSWORD`, `AUTH_SECRET`, and a persistent database.
+- For Google apps, create a Google OAuth Web application, enable Gmail API, Google Calendar API, and Google Drive API, and set `GOOGLE_REDIRECT_URI` to `https://YOUR_HOST/api/integrations/google/callback`. Configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_TOKEN_ENCRYPTION_KEY` on the server.
+
+The app requests Google consent for Gmail read/send, Calendar read-only, and Drive read-only access. It cannot automatically connect every app installed on a device; each service needs its own official API/OAuth integration and user consent. The APK is a WebView wrapper for the hosted app, not an offline server bundle. Never put API keys or OAuth secrets in the APK.
