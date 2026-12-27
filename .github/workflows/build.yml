@@ -51,7 +51,7 @@ jobs:
     needs: verify
     runs-on: ubuntu-latest
     env:
-      NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent-seifhaytham275-star.vercel.app' }}
+      NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent-five.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
       - name: Restore application source
