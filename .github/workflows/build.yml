@@ -1,27 +1,24 @@
-name: Nabd Agent CI and Android APK
+name: Nabd Agent Native Android CI
 on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/build.yml'
+      - 'android/**'
       - 'src/**'
-      - 'public/**'
+      - '.github/workflows/build.yml'
       - 'package.json'
       - 'package-lock.json'
-      - 'capacitor.config.ts'
-      - 'next.config.ts'
-      - 'tsconfig.json'
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  verify:
+  backend-checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run lint -- --ignore-pattern next-env.d.ts
@@ -33,115 +30,43 @@ jobs:
           AUTH_SECRET: ci-only-auth-secret-with-at-least-32-characters
           DATABASE_URL: file:./data/ci.db
   android-apk:
-    needs: verify
     runs-on: ubuntu-latest
-    env:
-      NABD_SERVER_URL: ${{ secrets.NABD_SERVER_URL || 'https://nabd-agent-five.vercel.app' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-      - uses: android-actions/setup-android@v3
+          java-version: '17'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: npm ci --no-audit --no-fund
-      - name: Prepare offline startup shell
-        run: |
-          mkdir -p out
-          cat > out/index.html <<HTML
-          <!doctype html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <meta name="theme-color" content="#080d16">
-            <title>Nabd Agent</title>
-            <style>
-              *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d16;color:#e8f0ff;font:16px system-ui,sans-serif;padding:24px}
-              main{max-width:440px;text-align:center;border:1px solid #25344a;border-radius:24px;padding:32px;background:#101a29}
-              h1{margin:0 0 12px;font-size:28px}p{line-height:1.6;color:#b6c4d8}button{border:0;border-radius:12px;padding:12px 20px;background:#54d6e8;color:#06111c;font-weight:700;font-size:16px}
-            </style>
-          </head>
-          <body>
-            <main>
-              <h1>Nabd Agent</h1>
-              <p id="message">Connecting to Nabd Agent…</p>
-              <button id="retry" type="button" hidden>Try again</button>
-            </main>
-            <script>
-              const appUrl = "${NABD_SERVER_URL}";
-              const message = document.getElementById("message");
-              const retry = document.getElementById("retry");
-              let opening = false;
-              async function openApp() {
-                if (opening) return;
-                if (!navigator.onLine) {
-                  message.textContent = "You are offline. Connect to the internet, then try again.";
-                  retry.hidden = false;
-                  return;
-                }
-                opening = true;
-                message.textContent = "Connecting securely…";
-                const controller = new AbortController();
-                const timeout = setTimeout(() => controller.abort(), 9000);
-                try {
-                  await fetch(appUrl, { mode: "no-cors", cache: "no-store", signal: controller.signal });
-                  clearTimeout(timeout);
-                  window.location.replace(appUrl);
-                } catch (_) {
-                  clearTimeout(timeout);
-                  message.textContent = "Nabd Agent could not be reached. Check your connection and retry.";
-                  retry.hidden = false;
-                  opening = false;
-                }
-              }
-              retry.addEventListener("click", openApp);
-              window.addEventListener("online", openApp);
-              openApp();
-            </script>
-          </body>
-          </html>
-          HTML
-          npx cap add android
-          python - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          xml = p.read_text()
-          marker = "<application"
-          permission_lines = [
-              '    <uses-permission android:name="android.permission.INTERNET" />',
-              '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
-          ]
-          if "android.permission.RECORD_AUDIO" not in xml:
-              xml = xml.replace(marker, "\n".join(permission_lines) + "\n    " + marker, 1)
-              p.write_text(xml)
-          PY
-      - name: Configure Capacitor
-        run: |
-          cat > capacitor.config.ts <<'CONFIG'
-          import type { CapacitorConfig } from '@capacitor/cli';
-          const config: CapacitorConfig = {
-            appId: 'com.nabd.agent',
-            appName: 'Nabd Agent',
-            webDir: 'out',
-            android: { allowMixedContent: false }
-          };
-          export default config;
-          CONFIG
-      - run: npx cap sync android
-      - name: Build debug APK
-        working-directory: android
-        run: ./gradlew assembleDebug
-      - name: Publish APK as a GitHub release
+          gradle-version: '8.9'
+      - name: Build installable debug APK
+        run: gradle -p android assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nabd-agent-native-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Configure optional release signing
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          gh release create "nabd-agent-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/debug/app-debug.apk \
-            --title "Nabd Agent Android APK build ${GITHUB_RUN_NUMBER}" \
-            --notes "Automatically built Android APK. App server: ${NABD_SERVER_URL}"
+          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/nabd-release.keystore"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/nabd-release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Upload signed release APK
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: nabd-agent-native-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 90
