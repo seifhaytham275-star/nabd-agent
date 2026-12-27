@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -69,10 +71,46 @@ fun NabdApp(session:SecureSession,dao:NabdDao,oauthStatus:String){
           "voice"->{Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Icon(Icons.Default.GraphicEq,null,Modifier.size(72.dp));Text(if(language=="ar")"المحادثة الصوتية" else "Voice Conversation",style=MaterialTheme.typography.headlineMedium);Text(status);Button(onClick={if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)voice.start() else mic.launch(Manifest.permission.RECORD_AUDIO)}){Icon(Icons.Default.Mic,null);Text(if(language=="ar")"ابدأ الاستماع" else "Start listening")};OutlinedButton(onClick={voice.stopRecognition()}){Text(if(language=="ar")"إيقاف" else "Stop")};Button(onClick={if(input.isNotBlank()){val text=input;input="";scope.launch{try{val answer=withContext(Dispatchers.IO){api.chat(text,language)};voice.speak(answer);dao.putMessage(MessageEntity(UUID.randomUUID().toString(),"assistant",answer,System.currentTimeMillis()))}catch(e:Exception){status=e.message?: "Voice request failed"}}}}){Text(if(language=="ar")"إرسال للمساعد" else "Send to assistant")};OutlinedTextField(input,{input=it},label={Text(if(language=="ar")"النص المسموع" else "Recognized text")})}}
           "memory"->{Column(Modifier.fillMaxSize().padding(12.dp)){var memory by remember{mutableStateOf("")};OutlinedTextField(memory,{memory=it},Modifier.fillMaxWidth(),label={Text(if(language=="ar")"ذاكرة جديدة" else "New memory")});Button(onClick={if(memory.isNotBlank()){val text=memory;memory="";scope.launch{dao.putMemory(MemoryEntity(UUID.randomUUID().toString(),text,System.currentTimeMillis()));try{withContext(Dispatchers.IO){api.post("/api/memory",org.json.JSONObject().put("content",text))}}catch(_:Exception){dao.enqueue(OutboxEntity(kind="memory",payload=org.json.JSONObject().put("content",text).toString()))}}}}){Text(if(language=="ar")"حفظ" else "Save memory")};LazyColumn{items(memories){Text("• "+it.content,Modifier.padding(8.dp))}}}}
           "tasks"->{Column(Modifier.fillMaxSize().padding(12.dp)){var title by remember{mutableStateOf("")};OutlinedTextField(title,{title=it},Modifier.fillMaxWidth(),label={Text(if(language=="ar")"مهمة جديدة" else "New task")});Button(onClick={if(title.isNotBlank()){val t=title;title="";scope.launch{val id=UUID.randomUUID().toString();dao.putTask(TaskEntity(id,t,createdAt=System.currentTimeMillis()));try{withContext(Dispatchers.IO){api.post("/api/tasks",org.json.JSONObject().put("title",t))}}catch(_:Exception){dao.enqueue(OutboxEntity(kind="task",payload=org.json.JSONObject().put("title",t).toString()))}}}}){Text(if(language=="ar")"إضافة مهمة" else "Add task")};LazyColumn{items(tasks){Text((if(it.done)"✓ " else "○ ")+it.title,Modifier.padding(8.dp))}}}}
-          "services"->{Column(Modifier.fillMaxSize().padding(20.dp)){Text(if(language=="ar")"الخدمات المتصلة" else "Connected Services",style=MaterialTheme.typography.titleLarge);listOf("Gmail","Google Calendar","Google Drive").forEach{service->Card(Modifier.fillMaxWidth().padding(vertical=6.dp)){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Text(service,Modifier.weight(1f));Text("Google OAuth")}}};Button(enabled=!busy,onClick={busy=true;scope.launch{try{val result=withContext(Dispatchers.IO){api.post("/api/integrations/google/native-start",org.json.JSONObject())};val url=org.json.JSONObject(result).getString("url");CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context,Uri.parse(url));status="Complete Google consent in Chrome"}catch(e:Exception){status=e.message?: "Google connection failed"}finally{busy=false}}}){Text(if(language=="ar")"ربط حساب Google" else "Connect Google account")};Text(if(oauthStatus.isNotBlank())oauthStatus else status);Text(if(language=="ar")"تشمل الصلاحيات قراءة وإرسال Gmail، قراءة وإنشاء أحداث Calendar، وقراءة ملفات Drive." else "Scopes: Gmail read/send, Calendar read/create, Drive read.")}}
+          "services"->{GoogleServicesScreen(api,language,oauthStatus)}
           "approvals"->{var approvals by remember{mutableStateOf(emptyList<org.json.JSONObject>())};LaunchedEffect(Unit){try{val raw=withContext(Dispatchers.IO){api.get("/api/approvals")};val arr=org.json.JSONObject(raw).getJSONArray("approvals");approvals=(0 until arr.length()).map{arr.getJSONObject(it)}}catch(e:Exception){status=e.message?: "Could not load approvals"}};Column(Modifier.fillMaxSize().padding(16.dp)){Text(if(language=="ar")"مراجعة الإجراءات الخارجية قبل التنفيذ" else "Review external actions before execution",style=MaterialTheme.typography.titleLarge);LazyColumn{items(approvals){item->Card(Modifier.fillMaxWidth().padding(vertical=6.dp)){Column(Modifier.padding(12.dp)){Text(item.optString("title"),style=MaterialTheme.typography.titleMedium);Text(item.optString("description"));Row{Button(onClick={scope.launch{try{withContext(Dispatchers.IO){api.post("/api/approvals",org.json.JSONObject().put("id",item.optString("id")).put("decision","approve"))};approvals=approvals.filterNot{it.optString("id")==item.optString("id")}}catch(e:Exception){status=e.message?: "Approval failed"}}}){Text(if(language=="ar")"موافقة" else "Approve")};Spacer(Modifier.width(8.dp));OutlinedButton(onClick={scope.launch{try{withContext(Dispatchers.IO){api.post("/api/approvals",org.json.JSONObject().put("id",item.optString("id")).put("decision","reject"))};approvals=approvals.filterNot{it.optString("id")==item.optString("id")}}catch(e:Exception){status=e.message?: "Rejection failed"}}}){Text(if(language=="ar")"رفض" else "Reject")}}}}}};Text(status)}}
           else->{Text("Nabd Agent",Modifier.padding(24.dp))}
         }
       }}
+    }
+}
+
+@Composable
+private fun GoogleServicesScreen(api:NabdApi,language:String,oauthStatus:String){
+    val context=LocalContext.current
+    val scope= rememberCoroutineScope()
+    var result by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
+    var to by remember{mutableStateOf("")};var subject by remember{mutableStateOf("")};var body by remember{mutableStateOf("")}
+    var eventTitle by remember{mutableStateOf("")};var eventStart by remember{mutableStateOf("")};var eventEnd by remember{mutableStateOf("")}
+    var confirmSend by remember{mutableStateOf(false)}
+    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())){
+        Text(if(language=="ar")"الخدمات المتصلة" else "Connected Services",style=MaterialTheme.typography.titleLarge)
+        Button(enabled=!busy,onClick={busy=true;scope.launch{try{val raw=withContext(Dispatchers.IO){api.post("/api/integrations/google/native-start",org.json.JSONObject())};CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(context,Uri.parse(org.json.JSONObject(raw).getString("url")))}catch(e:Exception){result=e.message?: "Google OAuth failed"}finally{busy=false}}}){Text(if(language=="ar")"ربط Google" else "Connect Google")}
+        Text(if(oauthStatus.isNotBlank())oauthStatus else "OAuth")
+        Divider(Modifier.padding(vertical=10.dp))
+        Text("Gmail",style=MaterialTheme.typography.titleMedium)
+        Button(enabled=!busy,onClick={busy=true;scope.launch{try{result=withContext(Dispatchers.IO){api.get("/api/integrations/google/gmail")}}catch(e:Exception){result=e.message?: "Gmail unavailable"}finally{busy=false}}}){Text(if(language=="ar")"عرض الوارد" else "Read inbox")}
+        OutlinedTextField(to,{to=it},Modifier.fillMaxWidth(),label={Text("To")})
+        OutlinedTextField(subject,{subject=it},Modifier.fillMaxWidth(),label={Text("Subject")})
+        OutlinedTextField(body,{body=it},Modifier.fillMaxWidth(),label={Text("Message")})
+        Button(enabled=!busy&&to.contains("@")&&subject.isNotBlank()&&body.isNotBlank(),onClick={confirmSend=true}){Text(if(language=="ar")"إرسال بريد" else "Send email")}
+        if(confirmSend) AlertDialog(onDismissRequest={confirmSend=false},title={Text(if(language=="ar")"تأكيد إرسال البريد" else "Confirm email")},text={Text("$to · $subject")},confirmButton={TextButton(onClick={confirmSend=false;busy=true;scope.launch{try{result=withContext(Dispatchers.IO){api.post("/api/integrations/google/gmail",org.json.JSONObject().put("to",to).put("subject",subject).put("body",body).put("confirm",true))}}catch(e:Exception){result=e.message?: "Send failed"}finally{busy=false}}}){Text(if(language=="ar")"إرسال" else "Send")}},dismissButton={TextButton(onClick={confirmSend=false}){Text(if(language=="ar")"إلغاء" else "Cancel")}})
+        Divider(Modifier.padding(vertical=10.dp))
+        Text("Google Calendar",style=MaterialTheme.typography.titleMedium)
+        Button(enabled=!busy,onClick={busy=true;scope.launch{try{result=withContext(Dispatchers.IO){api.get("/api/integrations/google/calendar")}}catch(e:Exception){result=e.message?: "Calendar unavailable"}finally{busy=false}}}){Text(if(language=="ar")"عرض الأحداث القادمة" else "Upcoming events")}
+        OutlinedTextField(eventTitle,{eventTitle=it},Modifier.fillMaxWidth(),label={Text(if(language=="ar")"عنوان الحدث" else "Event title")})
+        OutlinedTextField(eventStart,{eventStart=it},Modifier.fillMaxWidth(),label={Text("Start (ISO-8601)")},placeholder={Text("2027-01-01T10:00:00+02:00")})
+        OutlinedTextField(eventEnd,{eventEnd=it},Modifier.fillMaxWidth(),label={Text("End (ISO-8601)")},placeholder={Text("2027-01-01T11:00:00+02:00")})
+        Button(enabled=!busy&&eventTitle.isNotBlank()&&eventStart.isNotBlank()&&eventEnd.isNotBlank(),onClick={busy=true;scope.launch{try{result=withContext(Dispatchers.IO){api.post("/api/integrations/google/calendar",org.json.JSONObject().put("title",eventTitle).put("start",eventStart).put("end",eventEnd))}}catch(e:Exception){result=e.message?: "Event creation failed"}finally{busy=false}}}){Text(if(language=="ar")"إنشاء حدث" else "Create event")}
+        Divider(Modifier.padding(vertical=10.dp))
+        Text("Google Drive",style=MaterialTheme.typography.titleMedium)
+        Button(enabled=!busy,onClick={busy=true;scope.launch{try{result=withContext(Dispatchers.IO){api.get("/api/integrations/google/drive")}}catch(e:Exception){result=e.message?: "Drive unavailable"}finally{busy=false}}}){Text(if(language=="ar")"عرض الملفات" else "List files")}
+        if(busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(result.isNotBlank())Text(result,Modifier.fillMaxWidth().padding(vertical=12.dp),style=MaterialTheme.typography.bodySmall)
     }
 }
