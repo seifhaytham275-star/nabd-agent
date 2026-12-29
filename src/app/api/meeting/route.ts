@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth";
 import { db, newId } from "@/lib/db";
 import { generateAgentResult } from "@/lib/ai/provider";
+import { addTask } from "@/lib/agent/tools";
+import { queueApproval } from "@/lib/agent/approval-gate";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -59,7 +61,7 @@ export async function POST(request: Request) {
       sql: "SELECT role,content FROM meeting_messages WHERE room=? ORDER BY created_at DESC LIMIT 30",
       args: [room]
     });
-    const context = [...recent.rows].reverse().map(row => String(row.role) + ": " + String(row.content)).join("\n");
+    let context = [...recent.rows].reverse().map(row => String(row.role) + ": " + String(row.content)).join("\n");
     const instruction = mode === "weekly"
       ? "Give your weekly status: progress, one blocker or risk, and one concrete next action. This is your one-minute speaking slot. Never pretend work was completed."
       : mode === "hq_plan"
@@ -79,8 +81,20 @@ export async function POST(request: Request) {
         mode === "weekly" ? "Your speaking slot is minute " + (index + 1) + " of 6. Keep it brief." : ""
       ].join("\n");
       const result = await generateAgentResult(prompt);
-      const text = result.reply + (result.approval ? "\n\n[Approval required before any external action.]" : "");
-      saved.push(await save(client, room, agent.name, text));
+      let contribution = result.reply;
+      if (mode === "hq_plan" && result.approval?.tool_name === "add_task") {
+        const title = String(result.approval.payload.title || "").trim();
+        if (title) {
+          const task = await addTask(title);
+          contribution += "\n\nInternal task added: " + task.title;
+        }
+      } else if (result.approval) {
+        await queueApproval(result.approval);
+        contribution += "\n\n[External action queued for your approval.]";
+      }
+      const entry = await save(client, room, agent.name, contribution);
+      saved.push(entry);
+      context += "\n" + agent.name + ": " + contribution;
     }
 
     if (mode === "hq_plan") {
