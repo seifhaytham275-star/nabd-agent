@@ -143,7 +143,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                                     label = {
                                         Text(when (key) {
                                             "chat" -> if (language == "ar") "المحادثة" else "Chat"
-                                            "study" -> if (language == "ar") "الدراسة" else "Study"
+                                            "study" -> "VISION"
                                             "research" -> if (language == "ar") "بحث" else "Research"
                                             "voice" -> if (language == "ar") "صوت" else "Voice"
                                             "memory" -> if (language == "ar") "الذاكرة" else "Memory"
