@@ -27,6 +27,7 @@ import com.nabd.agent.data.*
 import com.nabd.agent.network.NabdApi
 import com.nabd.agent.security.SecureSession
 import com.nabd.agent.sync.SyncWorker
+import com.nabd.agent.sync.WeeklyMeetingReminderWorker
 import com.nabd.agent.voice.VoiceController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
         val session = SecureSession(this)
         val dao = LocalDatabase.get(this).dao()
         SyncWorker.schedule(this)
+        WeeklyMeetingReminderWorker.schedule(this)
         setContent { NabdApp(session, dao, oauthStatus) }
     }
     override fun onNewIntent(intent: android.content.Intent) {
@@ -120,7 +122,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                 bottomBar = {
                     if (signedIn) {
                         NavigationBar {
-                            val tabs = listOf("chat", "study", "research", "voice", "memory", "tasks", "services", "approvals")
+                            val tabs = listOf("chat", "meeting", "study", "research", "voice", "memory", "tasks", "services", "approvals")
                             tabs.forEach { key ->
                                 NavigationBarItem(
                                     selected = tab == key,
@@ -129,6 +131,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                                         Icon(
                                             imageVector = when (key) {
                                                 "chat" -> Icons.Default.Chat
+                                                "meeting" -> Icons.Default.Groups
                                                 "study" -> Icons.Default.School
                                                 "research" -> Icons.Default.Search
                                                 "voice" -> Icons.Default.Mic
@@ -143,6 +146,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                                     label = {
                                         Text(when (key) {
                                             "chat" -> if (language == "ar") "المحادثة" else "Chat"
+                                            "meeting" -> "MEETING"
                                             "study" -> "VISION"
                                             "research" -> if (language == "ar") "بحث" else "Research"
                                             "voice" -> if (language == "ar") "صوت" else "Voice"
@@ -170,6 +174,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                     }
                 } else {
                     when (tab) {
+                        "meeting" -> MeetingScreen(api, language)
                         "study" -> StudyScreen(api, language)
                         "research" -> ResearchScreen(api, language)
                         "services" -> ComposioIntegrationsScreen(api, language)
