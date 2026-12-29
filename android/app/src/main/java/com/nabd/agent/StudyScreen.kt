@@ -63,3 +63,5 @@ Give a practical answer. Ground source-specific claims in the pasted material an
         if (answer.isNotBlank()) Card(Modifier.fillMaxWidth()) { Text(answer, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
     }
 }
+
+// Study Team screen uses the configured AI provider through the native API.
