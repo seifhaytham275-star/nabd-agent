@@ -77,7 +77,15 @@ const schema = [
   `CREATE TABLE IF NOT EXISTS oauth_states (
     state TEXT PRIMARY KEY,
     expires_at TEXT NOT NULL
-  )`
+  )`,
+  `CREATE TABLE IF NOT EXISTS meeting_messages (
+    id TEXT PRIMARY KEY,
+    room TEXT NOT NULL CHECK (room IN ('team','hq')),
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_meeting_messages_room_created ON meeting_messages(room, created_at)`
 ];
 
 let migrationPromise: Promise<void> | undefined;
