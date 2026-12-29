@@ -1,6 +1,6 @@
-# Nabd Agent
+# AURA AI
 
-Nabd Agent contains a native Kotlin + Jetpack Compose Android client and a private Next.js API backend. The Android APK is the user-facing product; the backend provides AI, persistent data, and authorized integrations. The legacy PWA is not required by the native Android client.
+AURA AI contains a native Kotlin + Jetpack Compose Android client and a private Next.js API backend. The Android APK is the user-facing product; the backend provides AI, persistent data, and authorized integrations. The legacy PWA is not required by the native Android client.
 
 ## Features
 
@@ -114,7 +114,7 @@ Create an empty public repository named `nabd-agent` under your account, then:
 ```bash
 git init
 git add .
-git commit -m "feat: initial Nabd Agent"
+git commit -m "feat: initial AURA AI"
 git branch -M main
 git remote add origin https://github.com/YOUR_GITHUB_USERNAME/nabd-agent.git
 git push -u origin main
@@ -131,7 +131,7 @@ If you created the repository through the GitHub website with a README/license, 
 
 ## Google apps (Gmail, Calendar, Drive)
 
-Nabd includes a Google OAuth connection for Gmail inbox reading, Gmail sending (only after an explicit confirmation), upcoming Calendar events, and read-only Drive file listing. It does not gain access to every app on a device automatically; each provider needs its own official OAuth/API integration and user consent.
+AURA AI includes a Google OAuth connection for Gmail inbox reading, Gmail sending (only after an explicit confirmation), upcoming Calendar events, and read-only Drive file listing. It does not gain access to every app on a device automatically; each provider needs its own official OAuth/API integration and user consent.
 
 1. Create an OAuth 2.0 **Web application** in Google Cloud Console.
 2. Enable Gmail API, Google Calendar API, and Google Drive API.
@@ -147,7 +147,7 @@ The microphone button adds a voice note by dictating into the composer. The phon
 
 ## Android APK through GitHub Actions
 
-The `android-apk` job creates a Capacitor Android wrapper and uploads `app-debug.apk` as a workflow artifact. First deploy Nabd to an HTTPS host (for example Vercel), then add a GitHub Actions repository secret named `NABD_SERVER_URL` containing that deployment URL. Push to `main` or manually run **Build Nabd Agent** under Actions. Download `nabd-agent-android-apk` from the completed run. The APK wraps the hosted app; it is not an offline copy of the server APIs. Keep the app password and OAuth/API secrets on the server, never in the APK.
+The `android-apk` job creates a Capacitor Android wrapper and uploads `app-debug.apk` as a workflow artifact. First deploy Nabd to an HTTPS host (for example Vercel), then add a GitHub Actions repository secret named `NABD_SERVER_URL` containing that deployment URL. Push to `main` or manually run **Build AURA AI** under Actions. Download `nabd-agent-android-apk` from the completed run. The APK wraps the hosted app; it is not an offline copy of the server APIs. Keep the app password and OAuth/API secrets on the server, never in the APK.
 
 
 ## Native Android research
