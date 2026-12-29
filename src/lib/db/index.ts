@@ -85,7 +85,9 @@ const schema = [
     content TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_meeting_messages_room_created ON meeting_messages(room, created_at)`
+  `CREATE INDEX IF NOT EXISTS idx_meeting_messages_room_created ON meeting_messages(room, created_at)`,
+  `CREATE TABLE IF NOT EXISTS composio_tool_runs (id TEXT PRIMARY KEY, agent TEXT NOT NULL, tool_slug TEXT NOT NULL, status TEXT NOT NULL, log_id TEXT, result_json TEXT, created_at TEXT NOT NULL)`,
+  `CREATE INDEX IF NOT EXISTS idx_composio_tool_runs_created ON composio_tool_runs(created_at)`
 ];
 
 let migrationPromise: Promise<void> | undefined;

@@ -9,12 +9,12 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 const agents = [
-  { name: "ATLAS", role: "Team coordinator", focus: "priorities, dependencies, decisions and owners" },
-  { name: "NOVA", role: "Research analyst", focus: "evidence, research, options and unknowns" },
-  { name: "ORBIT", role: "Strategic planner", focus: "milestones and realistic next steps" },
-  { name: "FORGE", role: "Builder", focus: "implementation, technical execution and delivery" },
-  { name: "SENTINEL", role: "Quality reviewer", focus: "risks, testing, security and quality checks" },
-  { name: "VISION", role: "Learning and knowledge agent", focus: "learning, documentation and explanations" }
+  { name: "JARVIS", role: "Chief AI assistant and team coordinator", focus: "priorities, delegation, dependencies, decisions and final synthesis" },
+  { name: "KAREN", role: "Operations and organization", focus: "scheduling, task organization, deadlines and workflows" },
+  { name: "DUM-E", role: "Technical assistant", focus: "programming, debugging, implementation and technical delivery" },
+  { name: "VISION", role: "Education and study", focus: "learning, lesson explanations, study plans and source-grounded knowledge" },
+  { name: "FRIDAY", role: "Research and analysis", focus: "evidence, research, comparisons, documents and options" },
+  { name: "EDITH", role: "Intelligence and quality", focus: "verification, risks, testing, security and quality review" }
 ] as const;
 
 async function save(client: Awaited<ReturnType<typeof db>>, room: "team" | "hq", role: string, content: string) {
@@ -100,8 +100,8 @@ export async function POST(request: Request) {
     if (mode === "hq_plan") {
       const discussion = saved.filter(item => agents.some(agent => agent.name === item.role))
         .map(item => item.role + ": " + item.content).join("\n\n");
-      const final = await generateAgentResult("You are ATLAS, coordinator of AURA TEAM. Synthesize this private agent-only discussion into a practical plan with priorities, dependencies, owners and next actions. Separate recommendations from confirmed work. Never claim execution.\n\n" + discussion);
-      saved.push(await save(client, "hq", "ATLAS · HQ SUMMARY", final.reply));
+      const final = await generateAgentResult("You are JARVIS, coordinator of AURA TEAM. Synthesize this private agent-only discussion into a practical plan with priorities, dependencies, owners and next actions. Separate recommendations from confirmed work. Never claim execution.\n\n" + discussion);
+      saved.push(await save(client, "hq", "JARVIS · HQ SUMMARY", final.reply));
     }
     return NextResponse.json({
       room, mode, messages: saved,
