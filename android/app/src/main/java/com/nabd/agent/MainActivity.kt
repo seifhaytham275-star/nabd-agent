@@ -60,7 +60,8 @@ fun NabdApp(session:SecureSession,dao:NabdDao,oauthStatus:String){
     val api= remember { NabdApi{session.token} }
     val scope= rememberCoroutineScope()
     val voice= remember { VoiceController(context,{heard->input=heard;tab="voice"},{status=it}) }
-    DisposableEffect(Unit){onDispose{voice.close()}}\n    LaunchedEffect(Unit){if(!signedIn){busy=true;try{val token=withContext(Dispatchers.IO){api.login()};session.token=token;signedIn=true;status="Connected"}catch(e:Exception){status=e.message?: "Connection failed"}finally{busy=false}}}
+    DisposableEffect(Unit){onDispose{voice.close()}}
+    LaunchedEffect(Unit){if(!signedIn){busy=true;try{val token=withContext(Dispatchers.IO){api.login()};session.token=token;signedIn=true;status="Connected"}catch(e:Exception){status=e.message?: "Connection failed"}finally{busy=false}}}
     val mic=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted){voice.setLanguage(language);voice.start()}else status="Microphone permission denied"}
     MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF59D9E8),background=androidx.compose.ui.graphics.Color(0xFF080D16),surface=androidx.compose.ui.graphics.Color(0xFF111B2A))){
       CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(language=="ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr){
