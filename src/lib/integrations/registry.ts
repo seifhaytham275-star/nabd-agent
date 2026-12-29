@@ -1,4 +1,3 @@
-import { googleConfigured } from "@/lib/google";
 import type { IntegrationAdapter } from "./types";
 
 const adapters: IntegrationAdapter[] = [
@@ -8,13 +7,6 @@ const adapters: IntegrationAdapter[] = [
     description: "Live catalog, hosted authorization, and connected-account status through Composio.",
     capabilities: ["read", "write", "send", "calendar", "files"],
     configured: () => Boolean(process.env.COMPOSIO_API_KEY)
-  },
-  {
-    id: "google-legacy",
-    label: "Legacy Google OAuth",
-    description: "Legacy direct Google connection; new integrations should use Composio.",
-    capabilities: ["read", "send", "calendar", "files"],
-    configured: googleConfigured
   }
 ];
 
