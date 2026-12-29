@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Activity, ArrowUp, Check, Languages, ListTodo, LockKeyhole, LogOut, Mic, Moon, Plus, ShieldCheck, Sparkles, Sun, X, Phone, PhoneOff, Mail, CalendarDays, Link2 } from "lucide-react";
 import type { Approval, ChatMessage, Task } from "@/types";
+import ComposioIntegrations from "@/components/ComposioIntegrations";
 
 type SpeechRecognitionLike = {
   lang: string;
@@ -166,17 +167,7 @@ export default function Home() {
           </div>
           <aside className={`${showTasks ? "block" : "hidden"} border-l border-line/70 bg-[#0b1320] p-5 xl:block`}>
             <div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-semibold tracking-widest text-cyan">WORKSPACE</p><h2 className="mt-1 text-lg font-semibold">{rtl ? "نظرة عامة" : "Overview"}</h2></div><Activity className="text-slate-600"/></div>
-            <div className="mb-5 rounded-2xl border border-cyan/20 bg-cyan/5 p-4">
-              <div className="mb-2 flex items-center gap-2 text-cyan"><Link2 size={16}/><span className="text-sm font-semibold">Connected apps</span></div>
-              {googleStatus.connected ? <><p className="mb-3 truncate text-xs text-slate-400">Google · {googleStatus.account}</p><div className="mb-3 flex flex-wrap gap-2"><span className="rounded-lg bg-white/5 px-2 py-1 text-[11px]">Gmail</span><span className="rounded-lg bg-white/5 px-2 py-1 text-[11px]">Calendar</span><span className="rounded-lg bg-white/5 px-2 py-1 text-[11px]">Drive read</span></div><button onClick={async()=>{const r=await fetch('/api/integrations/google',{method:'DELETE'});if(r.ok){setGoogleStatus({configured:true,connected:false,account:null});setGmailMessages([]);}}} className="text-xs text-slate-500 underline">Disconnect Google</button></> : <><p className="mb-3 text-xs leading-5 text-slate-400">Connect Google once to enable Gmail, Calendar and Drive access. You choose permissions in Google&apos;s consent screen.</p><button disabled={!googleStatus.configured} onClick={()=>window.location.assign('/api/integrations/google/connect')} className="w-full rounded-xl bg-cyan py-2.5 text-xs font-semibold text-ink disabled:opacity-40">{googleStatus.configured ? "Connect Google account" : "Google setup required"}</button></>}
-              {googleError && <p className="mt-2 text-[11px] text-slate-400">{googleError}</p>}
-            </div>
-            {googleStatus.connected && <div className="mb-5">
-              <div className="mb-2 flex items-center justify-between"><h3 className="flex items-center gap-2 text-sm font-semibold"><Mail size={15}/> Recent Gmail</h3><button onClick={()=>fetch('/api/integrations/google/gmail').then(r=>r.json()).then(d=>setGmailMessages(d.messages||[]))} className="text-[11px] text-cyan">Refresh</button></div>
-              <div className="scrollbar max-h-48 space-y-2 overflow-y-auto">{gmailMessages.map(m=><div key={m.id} className="rounded-xl border border-line/70 bg-panel/60 p-3"><p className="truncate text-xs font-medium text-slate-200">{m.subject||"(No subject)"}</p><p className="mt-1 truncate text-[10px] text-slate-500">{m.from}</p><p className="mt-1 line-clamp-2 text-[11px] leading-4 text-slate-400">{m.snippet}</p></div>)}{!gmailMessages.length&&<p className="py-3 text-xs text-slate-500">No messages returned.</p>}</div>
-              <button onClick={()=>fetch('/api/integrations/google/calendar').then(r=>r.json()).then(d=>alert((d.events||[]).map((e:{title:string,start:string})=>`${e.title} — ${e.start}`).join("\n")||d.error||"No upcoming events."))} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2 text-xs text-slate-300"><CalendarDays size={14}/> View next 7 days in Calendar</button>
-              <button onClick={()=>fetch('/api/integrations/google/drive').then(r=>r.json()).then(d=>alert((d.files||[]).map((f:{name:string})=>f.name).join("\n")||d.error||"No Drive files found."))} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-line py-2 text-xs text-slate-300"><Link2 size={14}/> Browse recent Drive files</button>
-            </div>}
+            <ComposioIntegrations rtl={rtl} />
             <div className="mb-4 grid grid-cols-2 gap-3">
               <div className="panel p-3"><p className="text-xs text-slate-500">Open tasks</p><p className="mt-1 text-2xl font-semibold">{tasks.filter(t => !t.done).length}</p></div>
               <div className="panel p-3"><p className="text-xs text-slate-500">Approvals</p><p className="mt-1 text-2xl font-semibold">{approvals.length}</p></div>
