@@ -1,4 +1,4 @@
-name: Nabd Agent Native Android CI
+name: AURA AI Native Android CI
 on:
   push:
     branches: [main]
@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
-            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/debug/app-debug.apk --title "Nabd Agent Native APK ${GITHUB_RUN_NUMBER}" --notes "Standalone Kotlin + Jetpack Compose Android application."
+            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/debug/app-debug.apk --title "AURA AI APK ${GITHUB_RUN_NUMBER}" --notes "AURA AI — standalone Kotlin + Jetpack Compose Android application."
           else
-            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/debug/app-debug.apk --title "Nabd Agent Native APK ${GITHUB_RUN_NUMBER}" --notes "Standalone Kotlin + Jetpack Compose Android application. Debug-signed installable build."
+            gh release create "native-build-${GITHUB_RUN_NUMBER}" android/app/build/outputs/apk/debug/app-debug.apk --title "AURA AI APK ${GITHUB_RUN_NUMBER}" --notes "AURA AI — standalone Kotlin + Jetpack Compose Android application. Debug-signed installable build."
           fi

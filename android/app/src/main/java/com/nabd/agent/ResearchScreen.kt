@@ -24,7 +24,7 @@ fun ResearchScreen(api: NabdApi, language: String) {
     var rows by remember { mutableStateOf(listOf<JSONObject>()) }
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text(if (language == "ar") "بحث الويب والصور" else "Web & Image Research", style = MaterialTheme.typography.headlineSmall)
-        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "اكتب ما تريد البحث عنه" else "What should Nabd research?") }, singleLine = true)
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "اكتب ما تريد البحث عنه" else "What should AURA research?") }, singleLine = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = mode == "web", onClick = { mode = "web" }, label = { Text(if (language == "ar") "بحث ويب" else "Web") })
             FilterChip(selected = mode == "images", onClick = { mode = "images" }, label = { Text(if (language == "ar") "صور" else "Images") })
