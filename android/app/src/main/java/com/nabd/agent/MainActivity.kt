@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -22,10 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
 import com.nabd.agent.data.*
 import com.nabd.agent.network.NabdApi
 import com.nabd.agent.security.SecureSession
@@ -36,49 +33,294 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-class MainActivity:ComponentActivity(){
+class MainActivity : ComponentActivity() {
     private var oauthStatus by mutableStateOf("")
-    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         handleOAuthIntent(intent)
-        val session=SecureSession(this);val dao=LocalDatabase.get(this).dao();SyncWorker.schedule(this)
-        setContent { NabdApp(session,dao,oauthStatus) }
+        val session = SecureSession(this)
+        val dao = LocalDatabase.get(this).dao()
+        SyncWorker.schedule(this)
+        setContent { NabdApp(session, dao, oauthStatus) }
     }
-    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);setIntent(intent);handleOAuthIntent(intent)}
-    private fun handleOAuthIntent(intent:android.content.Intent?){
-        val status=intent?.data?.takeIf{it.scheme=="nabd"&&it.host=="oauth"}?.getQueryParameter("status")
-        if(status!=null)oauthStatus=when(status){"connected"->"Google account connected";"denied"->"Google permission denied";else->"Google connection: $status"}
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleOAuthIntent(intent)
+    }
+    private fun handleOAuthIntent(intent: android.content.Intent?) {
+        val status = intent?.data?.takeIf { it.scheme == "nabd" && it.host == "oauth" }?.getQueryParameter("status")
+        if (status != null) oauthStatus = when (status) {
+            "connected" -> "Google account connected"
+            "denied" -> "Google permission denied"
+            else -> "Google connection: $status"
+        }
     }
 }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NabdApp(session:SecureSession,dao:NabdDao,oauthStatus:String){
-    val context= LocalContext.current
-    var language by remember { mutableStateOf("ar") };var tab by remember{mutableStateOf("chat")}
-    var signedIn by remember{mutableStateOf(!session.token.isNullOrBlank())}
-    var input by remember{mutableStateOf("")};var status by remember{mutableStateOf("جاري تشغيل التطبيق...")};var busy by remember{mutableStateOf(false)}
-    val messages by dao.messages().collectAsState(initial=emptyList());val memories by dao.memories().collectAsState(initial=emptyList());val tasks by dao.tasks().collectAsState(initial=emptyList())
-    val api= remember { NabdApi{session.token} }
-    val scope= rememberCoroutineScope()
-    val voice= remember { VoiceController(context,{heard->input=heard;tab="voice"},{status=it}) }
-    DisposableEffect(Unit){onDispose{voice.close()}}
-    LaunchedEffect(Unit){if(!signedIn){busy=true;try{val token=withContext(Dispatchers.IO){api.login()};session.token=token;signedIn=true;status="Connected"}catch(e:Exception){status=e.message?: "Connection failed"}finally{busy=false}}}
-    val mic=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted){voice.setLanguage(language);voice.start()}else status="Microphone permission denied"}
-    MaterialTheme(colorScheme=darkColorScheme(primary=androidx.compose.ui.graphics.Color(0xFF59D9E8),background=androidx.compose.ui.graphics.Color(0xFF080D16),surface=androidx.compose.ui.graphics.Color(0xFF111B2A))){
-      CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides if(language=="ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr){
-        Scaffold(topBar={TopAppBar(title={Text("AURA TEAM")},actions={TextButton(onClick={language=if(language=="ar")"en" else "ar"}){Text(if(language=="ar")"EN" else "عربي")}})},bottomBar={if(signedIn)NavigationBar{listOf("chat","study","research","voice","memory","tasks","services","approvals").forEach{key->NavigationBarItem(selected=tab==key,onClick={tab=key},icon={Icon(when(key){"chat"->Icons.Default.Chat; "research"->Icons.Default.Search; "study"->Icons.Default.School; "voice"->Icons.Default.Mic; "memory"->Icons.Default.Psychology; "tasks"->Icons.Default.CheckCircle;"approvals"->Icons.Default.VerifiedUser;else->Icons.Default.Cloud},null)},label={Text(when(key){"chat"->if(language=="ar")"المحادثة" else "Chat";"study"->if(language=="ar")"الدراسة" else "Study";"research"->if(language=="ar")"بحث" else "Research";"voice"->if(language=="ar")"صوت" else "Voice";"memory"->if(language=="ar")"الذاكرة" else "Memory";"tasks"->if(language=="ar")"المهام" else "Tasks";"approvals"->if(language=="ar")"الموافقات" else "Approvals";"services"->if(language=="ar")"الخدمات" else "Services";else->"More"})})}}}){
-        if(!signedIn){Column(Modifier.fillMaxSize().padding(24.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){CircularProgressIndicator();Text(if(language=="ar")"جاري تشغيل AURA AI..." else "Starting AURA AI...");Text(status)}}
-        }else when(tab){
-          "research"->{ResearchScreen(api,language)}
-          "study"->{StudyScreen(api,language)}
-          "chat"->{Column(Modifier.fillMaxSize().padding(12.dp)){Text(if(language=="ar")"محادثاتك" else "Conversation",style=MaterialTheme.typography.titleLarge);LazyColumn(Modifier.weight(1f),reverseLayout=false){items(messages){m->Card(Modifier.fillMaxWidth().padding(vertical=4.dp)){Text((if(m.role=="user")"You: " else "AURA: ")+m.content,Modifier.padding(12.dp))}}};Row(verticalAlignment=Alignment.CenterVertically){OutlinedTextField(input,{input=it},Modifier.weight(1f),placeholder={Text(if(language=="ar")"اكتب رسالة..." else "Message...")});IconButton(enabled=!busy,onClick={val text=input.trim();if(text.isNotEmpty()){input="";busy=true;scope.launch{val id=UUID.randomUUID().toString();dao.putMessage(MessageEntity(id,"user",text,System.currentTimeMillis()));try{val answer=withContext(Dispatchers.IO){api.chat(text,language)};dao.putMessage(MessageEntity(UUID.randomUUID().toString(),"assistant",answer,System.currentTimeMillis()));status="Synced"}catch(e:Exception){dao.enqueue(OutboxEntity(kind="chat",payload=org.json.JSONObject().put("message",text).put("language",language).toString()));status="Saved offline · will retry"}finally{busy=false}}}}){Icon(Icons.Default.Send,null)}}}}
-          "voice"->{Column(Modifier.fillMaxSize().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Icon(Icons.Default.GraphicEq,null,Modifier.size(72.dp));Text(if(language=="ar")"المحادثة الصوتية" else "Voice Conversation",style=MaterialTheme.typography.headlineMedium);Text(status);Button(onClick={if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)voice.start() else mic.launch(Manifest.permission.RECORD_AUDIO)}){Icon(Icons.Default.Mic,null);Text(if(language=="ar")"ابدأ الاستماع" else "Start listening")};OutlinedButton(onClick={voice.stopRecognition()}){Text(if(language=="ar")"إيقاف" else "Stop")};Button(onClick={if(input.isNotBlank()){val text=input;input="";scope.launch{try{val answer=withContext(Dispatchers.IO){api.chat(text,language)};voice.speak(answer);dao.putMessage(MessageEntity(UUID.randomUUID().toString(),"assistant",answer,System.currentTimeMillis()))}catch(e:Exception){status=e.message?: "Voice request failed"}}}}){Text(if(language=="ar")"إرسال للمساعد" else "Send to assistant")};OutlinedTextField(input,{input=it},label={Text(if(language=="ar")"النص المسموع" else "Recognized text")})}}
-          "memory"->{Column(Modifier.fillMaxSize().padding(12.dp)){var memory by remember{mutableStateOf("")};OutlinedTextField(memory,{memory=it},Modifier.fillMaxWidth(),label={Text(if(language=="ar")"ذاكرة جديدة" else "New memory")});Button(onClick={if(memory.isNotBlank()){val text=memory;memory="";scope.launch{dao.putMemory(MemoryEntity(UUID.randomUUID().toString(),text,System.currentTimeMillis()));try{withContext(Dispatchers.IO){api.post("/api/memory",org.json.JSONObject().put("content",text))}}catch(_:Exception){dao.enqueue(OutboxEntity(kind="memory",payload=org.json.JSONObject().put("content",text).toString()))}}}}){Text(if(language=="ar")"حفظ" else "Save memory")};LazyColumn{items(memories){Text("• "+it.content,Modifier.padding(8.dp))}}}}
-          "tasks"->{Column(Modifier.fillMaxSize().padding(12.dp)){var title by remember{mutableStateOf("")};OutlinedTextField(title,{title=it},Modifier.fillMaxWidth(),label={Text(if(language=="ar")"مهمة جديدة" else "New task")});Button(onClick={if(title.isNotBlank()){val t=title;title="";scope.launch{val id=UUID.randomUUID().toString();dao.putTask(TaskEntity(id,t,createdAt=System.currentTimeMillis()));try{withContext(Dispatchers.IO){api.post("/api/tasks",org.json.JSONObject().put("title",t))}}catch(_:Exception){dao.enqueue(OutboxEntity(kind="task",payload=org.json.JSONObject().put("title",t).toString()))}}}}){Text(if(language=="ar")"إضافة مهمة" else "Add task")};LazyColumn{items(tasks){Text((if(it.done)"✓ " else "○ ")+it.title,Modifier.padding(8.dp))}}}}
-          "services"->{GoogleServicesScreen(api,language,oauthStatus)}
-          "approvals"->{var approvals by remember{mutableStateOf(emptyList<org.json.JSONObject>())};LaunchedEffect(Unit){try{val raw=withContext(Dispatchers.IO){api.get("/api/approvals")};val arr=org.json.JSONObject(raw).getJSONArray("approvals");approvals=(0 until arr.length()).map{arr.getJSONObject(it)}}catch(e:Exception){status=e.message?: "Could not load approvals"}};Column(Modifier.fillMaxSize().padding(16.dp)){Text(if(language=="ar")"مراجعة الإجراءات الخارجية قبل التنفيذ" else "Review external actions before execution",style=MaterialTheme.typography.titleLarge);LazyColumn{items(approvals){item->Card(Modifier.fillMaxWidth().padding(vertical=6.dp)){Column(Modifier.padding(12.dp)){Text(item.optString("title"),style=MaterialTheme.typography.titleMedium);Text(item.optString("description"));Row{Button(onClick={scope.launch{try{withContext(Dispatchers.IO){api.post("/api/approvals",org.json.JSONObject().put("id",item.optString("id")).put("decision","approve"))};approvals=approvals.filterNot{it.optString("id")==item.optString("id")}}catch(e:Exception){status=e.message?: "Approval failed"}}}){Text(if(language=="ar")"موافقة" else "Approve")};Spacer(Modifier.width(8.dp));OutlinedButton(onClick={scope.launch{try{withContext(Dispatchers.IO){api.post("/api/approvals",org.json.JSONObject().put("id",item.optString("id")).put("decision","reject"))};approvals=approvals.filterNot{it.optString("id")==item.optString("id")}}catch(e:Exception){status=e.message?: "Rejection failed"}}}){Text(if(language=="ar")"رفض" else "Reject")}}}}}};Text(status)}}
-          else->{Text("AURA TEAM",Modifier.padding(24.dp))}
+fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
+    val context = LocalContext.current
+    var language by remember { mutableStateOf("ar") }
+    var tab by remember { mutableStateOf("chat") }
+    var signedIn by remember { mutableStateOf(!session.token.isNullOrBlank()) }
+    var input by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("جاري تشغيل التطبيق...") }
+    var busy by remember { mutableStateOf(false) }
+    val messages by dao.messages().collectAsState(initial = emptyList())
+    val memories by dao.memories().collectAsState(initial = emptyList())
+    val tasks by dao.tasks().collectAsState(initial = emptyList())
+    val api = remember { NabdApi { session.token } }
+    val scope = rememberCoroutineScope()
+    val voice = remember { VoiceController(context, { heard -> input = heard; tab = "voice" }, { status = it }) }
+    DisposableEffect(Unit) { onDispose { voice.close() } }
+
+    LaunchedEffect(Unit) {
+        if (!signedIn) {
+            busy = true
+            try {
+                val token = withContext(Dispatchers.IO) { api.login() }
+                session.token = token
+                signedIn = true
+                status = "Connected"
+            } catch (e: Exception) {
+                status = e.message ?: "Connection failed"
+            } finally {
+                busy = false
+            }
         }
-      }}
+    }
+    val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) { voice.setLanguage(language); voice.start() }
+        else status = "Microphone permission denied"
+    }
+
+    MaterialTheme(colorScheme = darkColorScheme(
+        primary = androidx.compose.ui.graphics.Color(0xFF59D9E8),
+        background = androidx.compose.ui.graphics.Color(0xFF080D16),
+        surface = androidx.compose.ui.graphics.Color(0xFF111B2A)
+    )) {
+        CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalLayoutDirection provides
+                if (language == "ar") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = { Text("AURA TEAM") },
+                        actions = {
+                            TextButton(onClick = { language = if (language == "ar") "en" else "ar" }) {
+                                Text(if (language == "ar") "EN" else "عربي")
+                            }
+                        }
+                    )
+                },
+                bottomBar = {
+                    if (signedIn) {
+                        NavigationBar {
+                            val tabs = listOf("chat", "study", "research", "voice", "memory", "tasks", "services", "approvals")
+                            tabs.forEach { key ->
+                                NavigationBarItem(
+                                    selected = tab == key,
+                                    onClick = { tab = key },
+                                    icon = {
+                                        Icon(
+                                            imageVector = when (key) {
+                                                "chat" -> Icons.Default.Chat
+                                                "study" -> Icons.Default.School
+                                                "research" -> Icons.Default.Search
+                                                "voice" -> Icons.Default.Mic
+                                                "memory" -> Icons.Default.Psychology
+                                                "tasks" -> Icons.Default.CheckCircle
+                                                "approvals" -> Icons.Default.VerifiedUser
+                                                else -> Icons.Default.Cloud
+                                            },
+                                            contentDescription = key
+                                        )
+                                    },
+                                    label = {
+                                        Text(when (key) {
+                                            "chat" -> if (language == "ar") "المحادثة" else "Chat"
+                                            "study" -> if (language == "ar") "الدراسة" else "Study"
+                                            "research" -> if (language == "ar") "بحث" else "Research"
+                                            "voice" -> if (language == "ar") "صوت" else "Voice"
+                                            "memory" -> if (language == "ar") "الذاكرة" else "Memory"
+                                            "tasks" -> if (language == "ar") "المهام" else "Tasks"
+                                            "approvals" -> if (language == "ar") "الموافقات" else "Approvals"
+                                            else -> if (language == "ar") "الخدمات" else "Services"
+                                        })
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                if (!signedIn) {
+                    Column(
+                        Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        CircularProgressIndicator()
+                        Text(if (language == "ar") "جاري تشغيل AURA TEAM..." else "Starting AURA TEAM...")
+                        Text(status)
+                    }
+                } else {
+                    when (tab) {
+                        "study" -> StudyScreen(api, language)
+                        "research" -> ResearchScreen(api, language)
+                        "services" -> GoogleServicesScreen(api, language, oauthStatus)
+                        "chat" -> {
+                            Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
+                                Text(if (language == "ar") "محادثاتك" else "Conversation", style = MaterialTheme.typography.titleLarge)
+                                LazyColumn(Modifier.weight(1f)) {
+                                    items(messages) { message ->
+                                        Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                                            Text((if (message.role == "user") "You: " else "AURA: ") + message.content, Modifier.padding(12.dp))
+                                        }
+                                    }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(
+                                        input, { input = it }, Modifier.weight(1f),
+                                        placeholder = { Text(if (language == "ar") "اكتب رسالة..." else "Message...") }
+                                    )
+                                    IconButton(enabled = !busy, onClick = {
+                                        val message = input.trim()
+                                        if (message.isNotEmpty()) {
+                                            input = ""
+                                            busy = true
+                                            scope.launch {
+                                                dao.putMessage(MessageEntity(UUID.randomUUID().toString(), "user", message, System.currentTimeMillis()))
+                                                try {
+                                                    val reply = withContext(Dispatchers.IO) { api.chat(message, language) }
+                                                    dao.putMessage(MessageEntity(UUID.randomUUID().toString(), "assistant", reply, System.currentTimeMillis()))
+                                                    status = "Synced"
+                                                } catch (e: Exception) {
+                                                    status = e.message ?: "Chat request failed"
+                                                } finally { busy = false }
+                                            }
+                                        }
+                                    }) { Icon(Icons.Default.Send, contentDescription = "Send") }
+                                }
+                                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            }
+                        }
+                        "voice" -> {
+                            Column(
+                                Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Default.GraphicEq, contentDescription = null, modifier = Modifier.size(72.dp))
+                                Text(if (language == "ar") "المحادثة الصوتية" else "Voice Conversation", style = MaterialTheme.typography.headlineMedium)
+                                Text(status)
+                                Button(onClick = {
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) voice.start()
+                                    else mic.launch(Manifest.permission.RECORD_AUDIO)
+                                }) { Icon(Icons.Default.Mic, contentDescription = null); Text(if (language == "ar") "ابدأ الاستماع" else "Start listening") }
+                                OutlinedButton(onClick = { voice.stopRecognition() }) { Text(if (language == "ar") "إيقاف" else "Stop") }
+                                OutlinedTextField(input, { input = it }, label = { Text(if (language == "ar") "النص المسموع" else "Recognized text") })
+                                Button(enabled = input.isNotBlank() && !busy, onClick = {
+                                    val message = input
+                                    input = ""
+                                    busy = true
+                                    scope.launch {
+                                        try {
+                                            val reply = withContext(Dispatchers.IO) { api.chat(message, language) }
+                                            voice.speak(reply)
+                                            dao.putMessage(MessageEntity(UUID.randomUUID().toString(), "assistant", reply, System.currentTimeMillis()))
+                                        } catch (e: Exception) { status = e.message ?: "Voice request failed" }
+                                        finally { busy = false }
+                                    }
+                                }) { Text(if (language == "ar") "إرسال للمساعد" else "Send to assistant") }
+                            }
+                        }
+                        "memory" -> {
+                            var memory by remember { mutableStateOf("") }
+                            Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
+                                OutlinedTextField(memory, { memory = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "ذاكرة جديدة" else "New memory") })
+                                Button(onClick = {
+                                    if (memory.isNotBlank()) {
+                                        val value = memory
+                                        memory = ""
+                                        scope.launch {
+                                            dao.putMemory(MemoryEntity(UUID.randomUUID().toString(), value, System.currentTimeMillis()))
+                                            try { withContext(Dispatchers.IO) { api.post("/api/memory", org.json.JSONObject().put("content", value)) } }
+                                            catch (_: Exception) { status = "Saved locally" }
+                                        }
+                                    }
+                                }) { Text(if (language == "ar") "حفظ" else "Save") }
+                                LazyColumn { items(memories) { Text("• " + it.content, Modifier.padding(8.dp)) } }
+                            }
+                        }
+                        "tasks" -> {
+                            var title by remember { mutableStateOf("") }
+                            Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
+                                OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "مهمة جديدة" else "New task") })
+                                Button(onClick = {
+                                    if (title.isNotBlank()) {
+                                        val value = title
+                                        title = ""
+                                        scope.launch {
+                                            dao.putTask(TaskEntity(UUID.randomUUID().toString(), value, createdAt = System.currentTimeMillis()))
+                                            try { withContext(Dispatchers.IO) { api.post("/api/tasks", org.json.JSONObject().put("title", value)) } }
+                                            catch (_: Exception) { status = "Saved locally" }
+                                        }
+                                    }
+                                }) { Text(if (language == "ar") "إضافة مهمة" else "Add task") }
+                                LazyColumn { items(tasks) { Text((if (it.done) "✓ " else "○ ") + it.title, Modifier.padding(8.dp)) } }
+                            }
+                        }
+                        "approvals" -> {
+                            var approvals by remember { mutableStateOf(emptyList<org.json.JSONObject>()) }
+                            LaunchedEffect(Unit) {
+                                try {
+                                    val raw = withContext(Dispatchers.IO) { api.get("/api/approvals") }
+                                    val array = org.json.JSONObject(raw).getJSONArray("approvals")
+                                    approvals = (0 until array.length()).map { array.getJSONObject(it) }
+                                } catch (e: Exception) { status = e.message ?: "Could not load approvals" }
+                            }
+                            Column(Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
+                                Text(if (language == "ar") "مراجعة الإجراءات الخارجية" else "Review external actions", style = MaterialTheme.typography.titleLarge)
+                                LazyColumn {
+                                    items(approvals) { item ->
+                                        Card(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                            Column(Modifier.padding(12.dp)) {
+                                                Text(item.optString("title"), style = MaterialTheme.typography.titleMedium)
+                                                Text(item.optString("description"))
+                                                Row {
+                                                    Button(onClick = {
+                                                        scope.launch {
+                                                            try {
+                                                                withContext(Dispatchers.IO) { api.post("/api/approvals", org.json.JSONObject().put("id", item.optString("id")).put("decision", "approve")) }
+                                                                approvals = approvals.filterNot { it.optString("id") == item.optString("id") }
+                                                            } catch (e: Exception) { status = e.message ?: "Approval failed" }
+                                                        }
+                                                    }) { Text(if (language == "ar") "موافقة" else "Approve") }
+                                                    Spacer(Modifier.width(8.dp))
+                                                    OutlinedButton(onClick = {
+                                                        scope.launch {
+                                                            try {
+                                                                withContext(Dispatchers.IO) { api.post("/api/approvals", org.json.JSONObject().put("id", item.optString("id")).put("decision", "reject")) }
+                                                                approvals = approvals.filterNot { it.optString("id") == item.optString("id") }
+                                                            } catch (e: Exception) { status = e.message ?: "Rejection failed" }
+                                                        }
+                                                    }) { Text(if (language == "ar") "رفض" else "Reject") }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Text(status)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
