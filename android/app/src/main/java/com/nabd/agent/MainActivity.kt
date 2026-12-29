@@ -3,6 +3,7 @@ package com.nabd.agent
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.Build
 import android.net.Uri
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.activity.ComponentActivity
@@ -97,6 +98,13 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
     val mic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) { voice.setLanguage(language); voice.start() }
         else status = "Microphone permission denied"
+    }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(tab) {
+        if (tab == "meeting" && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
