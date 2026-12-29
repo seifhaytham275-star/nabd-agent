@@ -6,6 +6,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.nabd.agent.network.NabdApi
 import kotlinx.coroutines.Dispatchers
@@ -14,18 +15,31 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun StudyScreen(api: NabdApi, language: String) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("aura_local", 0) }
     val scope = rememberCoroutineScope()
-    var subject by remember { mutableStateOf("") }
-    var goal by remember { mutableStateOf("") }
-    var source by remember { mutableStateOf("") }
-    var question by remember { mutableStateOf("") }
-    var answer by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf(prefs.getString("vision_subject", "") ?: "") }
+    var goal by remember { mutableStateOf(prefs.getString("vision_goal", "") ?: "") }
+    var source by remember { mutableStateOf(prefs.getString("vision_source", "") ?: "") }
+    var question by remember { mutableStateOf(prefs.getString("vision_question", "") ?: "") }
+    var answer by remember { mutableStateOf(prefs.getString("vision_answer", "") ?: "") }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
 
+    // Every study field and the latest answer are saved on-device as they change.
+    LaunchedEffect(subject, goal, source, question, answer) {
+        prefs.edit()
+            .putString("vision_subject", subject)
+            .putString("vision_goal", goal)
+            .putString("vision_source", source)
+            .putString("vision_question", question)
+            .putString("vision_answer", answer)
+            .apply()
+    }
+
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Study Team", style = MaterialTheme.typography.headlineSmall)
-        Text(if (language == "ar") "مساعد دراسة للشرح وتنظيم المراجعة. الصق ملاحظاتك ليعتمد عليها في الإجابة." else "A study assistant for explanations, revision plans and source-based notes.")
+        Text("VISION", style = MaterialTheme.typography.headlineSmall)
+        Text(if (language == "ar") "مساعد المذاكرة. بيانات المادة والهدف والمصادر وآخر إجابة بتتحفظ تلقائيًا على الجهاز، ومش هتحتاج تدخلها من جديد كل مرة." else "Your study assistant. Subject, goals, source notes and the latest answer are saved automatically on this device.")
         OutlinedTextField(subject, { subject = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "المادة والدرس" else "Subject and lesson") })
         OutlinedTextField(goal, { goal = it }, Modifier.fillMaxWidth(), label = { Text(if (language == "ar") "هدفي من الجلسة" else "Session goal") })
         OutlinedTextField(source, { source = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text(if (language == "ar") "المصدر / ملاحظات الدرس" else "Source material / lesson notes") }, minLines = 4)
@@ -35,10 +49,10 @@ fun StudyScreen(api: NabdApi, language: String) {
             error = ""
             answer = ""
             val prompt = """
-You are the Study Team inside AURA TEAM. Act as two cooperating roles in one response:
+You are VISION, the Study Agent inside AURA TEAM. Act as two cooperating roles in one response:
 1) Gemini Tutor: explain clearly and teach step by step.
 2) Notebook-style Source Analyst: prioritize the student's pasted source material, preserve its terminology, distinguish supported facts from missing information, and never invent claims supposedly found in the source.
-Coordinate the roles into one consistent answer. Do not claim NotebookLM itself was contacted or that two separate models ran.
+Coordinate the roles into one consistent answer. Do not claim NotebookLM itself was contacted or that two separate models ran unless those integrations are actually connected.
 Language: ${if (language == "ar") "Egyptian Arabic" else "English"}.
 Subject: $subject
 Session goal: $goal
@@ -64,4 +78,4 @@ Give a practical answer. Ground source-specific claims in the pasted material an
     }
 }
 
-// Study Team screen uses the configured AI provider through the native API.
+// VISION study inputs and the latest response are persisted locally with SharedPreferences.
