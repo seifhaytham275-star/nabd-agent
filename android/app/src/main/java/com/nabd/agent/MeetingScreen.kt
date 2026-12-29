@@ -65,8 +65,8 @@ fun MeetingScreen(api: NabdApi, language: String) {
         Text("AURA TEAM MEETING", style = MaterialTheme.typography.titleLarge)
         Text(if (ar) "الخميس · 9:00 صباحًا · 6 دقائق · دقيقة لكل وكيل" else "Thursday · 9:00 AM · 6 minutes · 1 minute per agent")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            SegmentedButton(selected = room == "team", onClick = { room = "team" }, shape = SegmentedButtonDefaults.itemShape(0), label = { Text(if (ar) "جروب الفريق" else "Team group") })
-            SegmentedButton(selected = room == "hq", onClick = { room = "hq" }, shape = SegmentedButtonDefaults.itemShape(1), label = { Text("AGENTS HQ") })
+            SegmentedButton(selected = room == "team", onClick = { room = "team" }, shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2), label = { Text(if (ar) "جروب الفريق" else "Team group") })
+            SegmentedButton(selected = room == "hq", onClick = { room = "hq" }, shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2), label = { Text("AGENTS HQ") })
         }
         if (room == "team") {
             Text(if (ar) "أنت والوكلاء الستة في جروب واحد." else "You and all six agents share this group.")
