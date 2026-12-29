@@ -1,7 +1,7 @@
 name: AURA AI Native Android CI
 on:
   push:
-    branches: [main]
+    branches: [main, 'aura/**']
     paths:
       - 'android/**'
       - 'src/**'
