@@ -62,7 +62,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
     val context = LocalContext.current
-    var language by remember { mutableStateOf("ar") }
+    val localPrefs = remember { context.getSharedPreferences("aura_local", 0) }
+    var language by remember { mutableStateOf(localPrefs.getString("language", "ar") ?: "ar") }
     var tab by remember { mutableStateOf("chat") }
     var signedIn by remember { mutableStateOf(!session.token.isNullOrBlank()) }
     var input by remember { mutableStateOf("") }
@@ -110,7 +111,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                     TopAppBar(
                         title = { Text("AURA TEAM") },
                         actions = {
-                            TextButton(onClick = { language = if (language == "ar") "en" else "ar" }) {
+                            TextButton(onClick = { language = if (language == "ar") "en" else "ar"; localPrefs.edit().putString("language", language).apply() }) {
                                 Text(if (language == "ar") "EN" else "عربي")
                             }
                         }
@@ -171,7 +172,7 @@ fun NabdApp(session: SecureSession, dao: NabdDao, oauthStatus: String) {
                     when (tab) {
                         "study" -> StudyScreen(api, language)
                         "research" -> ResearchScreen(api, language)
-                        "services" -> GoogleServicesScreen(api, language, oauthStatus)
+                        "services" -> ComposioIntegrationsScreen(api, language)
                         "chat" -> {
                             Column(Modifier.fillMaxSize().padding(innerPadding).padding(12.dp)) {
                                 Text(if (language == "ar") "محادثاتك" else "Conversation", style = MaterialTheme.typography.titleLarge)
